@@ -14,6 +14,10 @@ public class Odunc {
     private LocalDate beklenenIade; // Kitabın en geç iade edilmesi gereken tarih
     private boolean iadeEdildi;     // Kitap geri geldi mi?
 
+    // OduncListesi için bağlantılar (Uye'deki gibi)
+    public Odunc sonraki;
+    public Odunc onceki;
+
     public Odunc(int oduncId, int kopyaNo, int uyeNo, int kitapNo, LocalDate beklenenIade) {
         this.oduncId = oduncId;
         this.kopyaNo = kopyaNo;
@@ -21,6 +25,8 @@ public class Odunc {
         this.kitapNo = kitapNo;
         this.beklenenIade = beklenenIade;
         this.iadeEdildi = false; // Yeni ödünç alınan kitap henüz iade edilmemiştir
+        this.sonraki = null;     // Henüz listeye bağlı değil
+        this.onceki = null;
     }
 // Kimlik bilgileri (oduncId, kopyaNo, uyeNo, kitapNo) değişmediği için sadece getter metotları eklendi.
     public int getOduncId() {
@@ -50,6 +56,11 @@ public class Odunc {
     // Bu metot, ödünç alınan kitabın iade edildiğini belirtir.
     public void iadeEt() {
         this.iadeEdildi = true;
+    }
+
+    // Kitap hala üyedeyse ve son tarih geçtiyse gecikmiştir
+    public boolean gecikmisMi(LocalDate bugun) {
+        return !iadeEdildi && bugun.isAfter(beklenenIade);
     }
     // toString metodu ile ödünç bilgileri ekrana yazdırılabilir.
     @Override

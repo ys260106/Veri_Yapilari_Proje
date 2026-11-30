@@ -22,6 +22,18 @@ public class BeklemeTalebi {
         this.sonraki = null; // Yeni talep henüz bir kuyruğa bağlı değil
     }
 
+    // Dosyadan yüklerken kullanılır, talep numarası dosyadaki gibi kalır
+    public BeklemeTalebi(int talepId, int uyeNo, int kitapNo, int kopyaNo) {
+        this.talepId = talepId;
+        this.uyeNo = uyeNo;
+        this.kitapNo = kitapNo;
+        this.kopyaNo = kopyaNo;
+        this.sonraki = null;
+        if (talepId >= sayac) { // Yeni talepler eski numaralarla çakışmasın
+            sayac = talepId + 1;
+        }
+    }
+
     public int getTalepId() {
         return talepId;
     }

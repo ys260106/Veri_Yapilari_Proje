@@ -72,6 +72,30 @@ public class Kuyruk {
         return false;                         // Üye kuyrukta yok
     }
 
+    // Üye sıradan vazgeçerse talebini aradan siler: O(n)
+    public boolean talepSil(int talepId) {
+        BeklemeTalebi onceki = null;             // Silinecekten bir önceki talep
+        BeklemeTalebi gecici = bas;              // Baştan başlanır
+        while (gecici != null) {
+            if (gecici.getTalepId() == talepId) {
+                if (onceki == null) {            // Baştaki siliniyorsa
+                    bas = gecici.sonraki;        // baş bir sonrakine kayar
+                } else {
+                    onceki.sonraki = gecici.sonraki; // Silinen atlanır
+                }
+                if (gecici == son) {             // Sondaki silindiyse
+                    son = onceki;                // son bir geri gelir
+                }
+                gecici.sonraki = null;
+                boyut--;
+                return true;
+            }
+            onceki = gecici;
+            gecici = gecici.sonraki;
+        }
+        return false;                            // Talep bulunamadı
+    }
+
     // Kuyruktaki talepleri sırasıyla yazdırır: O(n)
     public void listele() {
         if (bosMu()) {
