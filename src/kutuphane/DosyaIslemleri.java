@@ -13,9 +13,9 @@ public class DosyaIslemleri {
     private static final String KOPYALAR_DOSYA = "kopyalar.txt";
     private static final String ODUNCLER_DOSYA = "oduncler.txt";
     private static final String TALEPLER_DOSYA = "talepler.txt";
-    
+        
     public void kaydet(Kutuphane k){
-        if(k==null){
+        if(k==null){ //null kontrolü: kutuphane null ise hata vermesin diye metottan çıkıyorum
             return;
         }
         uyeleriKaydet(k.getUyeler());
@@ -27,14 +27,21 @@ public class DosyaIslemleri {
         if(k==null){
             return;
         }
+        //önce üyeler ve kitaplar yüklenir sonra kopyalar
+        //çünkü kopya ekle metodu kopyayı hangi kitaba ekleyeceğini bilmek için kitabın önceden var olmasına ihtiyaç duyuyor
+        //ödünç ve talepler en sonda yüklenir çünkü onlar üye kitap ve kopyalara referans veriyor
         uyeleriYukle(k.getUyeler());
         kitaplariYukle(k.getKitaplar());
         kopyalariYukle(k.getKitaplar());
         oduncleriYukle(k.getOduncServisi());
         talepleriYukle(k.getOduncServisi());
+        //en son sorgu sisteminin indekslerini yeniliyor
+        //çünkü veriler dosyadan yüklendikten sonra arama yapısının güncel veriye göre yeniden kurulması gerekiyor
         k.getSorgu().indeksleriYenile();
     }
     private void uyeleriKaydet(UyeListesi uyeler){
+        //üye listesi bağlı liste olduğu için getBas ile başı alıyor
+        //while döngüyle sonraki referansını takip ederek sona kadar gidiyor
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(UYELER_DOSYA))){
             Uye mevcut = uyeler.getBas();
             while (mevcut != null){
@@ -49,7 +56,9 @@ public class DosyaIslemleri {
     private void kitaplariVeKopyalariKaydet(KitapListesi kitaplar){
         try (BufferedWriter bwKitap = new BufferedWriter(new FileWriter(KITAPLAR_DOSYA));
              BufferedWriter bwKopya = new BufferedWriter(new FileWriter(KOPYALAR_DOSYA))) {
-
+            // dış döngü kitapları iç döngü o kitabın kopyasını geziyor
+            // kitap bilgisi kitap.txt e kopyası ise kopya.txt e gidiyor
+            // kopya satırında kitapNo da yazılı böylece yüklerken hangi kitap olduğunu buluyor
             Kitap k = kitaplar.getBas();
             while (k != null){
                 bwKitap.write(k.getKitapNo() + ";" + k.getAd() + ";" + k.getYazar() + ";" + k.getYayinYili());
@@ -69,6 +78,8 @@ public class DosyaIslemleri {
         }
     }
     private void oduncleriKaydet(OduncListesi oduncler) {
+        //beklenen iade tarihini yazıyorum
+        //iade edilip edilmediği de true-false olarak kaydediliyor
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(ODUNCLER_DOSYA))) {
             Odunc o = oduncler.getBas();
             while (o != null) {
@@ -83,6 +94,11 @@ public class DosyaIslemleri {
     }
 
     private void talepleriKaydet(Kutuphane k) {
+        //bekleme talepleri her kopyanın kendi kuyruğunda tutuluyor
+        //önce kitapları sonra kopyaları geziyor her kopya için kuyrukGetir ile kuyruğu alıyor
+        //kuyruk varsa ilkiGoster ile baştaki talepten başlayıp sonraki ile ilerleyerek yazıyor
+        //kuyruğu bozmadan sadece okuyor talepleri çıkarmıyor
+        //kuyruk sırası dosyada da korunuyor
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(TALEPLER_DOSYA))) {
             Kitap kitap = k.getKitaplar().getBas();
             while (kitap != null) {
@@ -107,18 +123,23 @@ public class DosyaIslemleri {
         }
     }
     private void uyeleriYukle(UyeListesi uyeler){
+        //uyeler.uyeKaydet ile üyeyi listeye ekliyor
         File dosya = new File(UYELER_DOSYA);
+        //dosya yoksa metottan çıkıyor hata vermiyor
         if(!dosya.exists()){
             return; 
         }
         try (BufferedReader br = new BufferedReader(new FileReader(dosya))){
+            //dosyayı satır satır okuyor null gelince dosya bitmiş demektir
             String satir;
             while((satir=br.readLine()) != null){
                 if(satir.trim().isEmpty()){
+                    //satir.trim().isEmpty() ise atlıyorum boş satır hataya yol açmasın
                     continue;
                 }
                 String[] parca= satir.split(";");
                 int uyeNo = Integer.parseInt(parca[0]);
+                //dosyadan her şey yazı olarak gelir sayı alanlarını parseInt ile int e çeviriyor
                 String adSoyad = parca[1];
                 uyeler.uyeKaydet(uyeNo,adSoyad);
             }
@@ -127,6 +148,7 @@ public class DosyaIslemleri {
         }
     }
     private void kitaplariYukle(KitapListesi kitaplar) {
+        //kitapEkle ile kitabı listeye ekliyor
         File dosya = new File(KITAPLAR_DOSYA);
         if(!dosya.exists()){
             return;
@@ -149,6 +171,10 @@ public class DosyaIslemleri {
         }
     }
     private void kopyalariYukle(KitapListesi kitaplar){
+        //önce kopyaEkle ile kopyayı kitabına bağlıyor
+        //sonra kopyaBul ile bulup setDurum ve setAyrilanUyeNo ile dosyadaki durumunu geri yüklüyor
+        //kopya ödünçteyse yüklendikten sonra da ödünçte görünüyor
+        //null kontrolü var bulunamazsa hata vermiyor
         File dosya = new File(KOPYALAR_DOSYA);
         if(!dosya.exists()){
             return;
@@ -177,6 +203,10 @@ public class DosyaIslemleri {
     }
 }
     private void oduncleriYukle(OduncServisi oduncServisi) {
+        //LocalDate.parse ile tarih yazısını tekrar tarih nesnesine çeviriyor
+        //Boolean.parseBoolean ile iade bilgisini alıyor
+        //yeni odunc nesnesi oluşturup iade edilmişse iadeEt çağırıyor
+        //dosyadanOduncEkle ile servise veriyor
         File dosya = new File(ODUNCLER_DOSYA);
         if (!dosya.exists()) {
             return;
@@ -207,6 +237,8 @@ public class DosyaIslemleri {
     }
 
     private void talepleriYukle(OduncServisi oduncServisi) {
+        //BeklemeTalebi nesnesi oluşturup dosyadanTalepEkle ile ilgili kuyruğa ekliyor
+        //dosyada sıra korunduğu için kuyruk sırası da aynı kalıyor
         File dosya = new File(TALEPLER_DOSYA);
         if (!dosya.exists()) {
             return;
