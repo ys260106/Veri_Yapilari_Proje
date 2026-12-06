@@ -37,6 +37,7 @@ public class KutuphaneSiralama {
 
     //bubble sort - kitapları adına göre sıralar
     //bubble sort yan yana iki elemanı karşılaştırır yanlış sıradaysa yerlerini değiştirir
+    //her turda en büyük eleman dizinin sonuna çıkar
     public void kitaplariAdaGoreSirala(Kitap[] d) {
         if (d == null) { // dizi null ise hata vermemesi için metottan çıkıyorum
             return;

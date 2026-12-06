@@ -1,4 +1,6 @@
 package kutuphane;
+//bu sınıf üyeleri, kitapları, kopyaları, ödünçleri ve bekleme taleplerini beş ayrı metin dosyasına kaydediyor
+//program açılınca da oradan okuyup kutuphane nesnesine yüklüyor
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -8,6 +10,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 
 public class DosyaIslemleri {
+    //dosya adlarını private static final sabit olarak tanımladım tek yerden yönetilsin diye
     private static final String UYELER_DOSYA = "uyeler.txt";
     private static final String KITAPLAR_DOSYA= "kitaplar.txt";
     private static final String KOPYALAR_DOSYA = "kopyalar.txt";
