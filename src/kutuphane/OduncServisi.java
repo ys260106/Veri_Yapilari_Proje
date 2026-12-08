@@ -4,17 +4,10 @@ import java.time.LocalDate;
 
 public class OduncServisi {
 
-    // Hangi kopyanın kuyruğu hangisi onu tutan düğüm (KendiHashMap hazır olunca değişecek)
-    private static class KuyrukDugumu {
-        int kopyaNo;
-        Kuyruk kuyruk = new Kuyruk();
-        KuyrukDugumu sonraki;
-    }
-
     private UyeListesi uyeler;
     private KitapListesi kitaplar;
     private OduncListesi oduncler;
-    private KuyrukDugumu kuyruklar;   // Kuyruk listesinin başı
+    private KendiHashMap<Integer, Kuyruk> kuyruklar; // kopyaNo -> o kopyanın kuyruğu
     private int sonOduncId;           // Son verilen ödünç numarası
 
     // Listeler Kutuphane sınıfından gelir, böylece herkes aynı veriyi kullanır
@@ -22,6 +15,7 @@ public class OduncServisi {
         this.uyeler = uyeler;
         this.kitaplar = kitaplar;
         this.oduncler = oduncler;
+        this.kuyruklar = new KendiHashMap<>();
     }
 
     // kitap odunc verme kontrolu
@@ -115,18 +109,12 @@ public class OduncServisi {
 
     // Kopyanın kuyruğunu döndürür, ilk kez soruluyorsa boş kuyruk açar
     public Kuyruk kuyrukGetir(int kopyaNo) {
-        KuyrukDugumu gecici = kuyruklar;
-        while (gecici != null) {
-            if (gecici.kopyaNo == kopyaNo) {
-                return gecici.kuyruk;
-            }
-            gecici = gecici.sonraki;
+        Kuyruk kuyruk = kuyruklar.get(kopyaNo);
+        if (kuyruk == null) {                 // İlk kez soruluyorsa boş kuyruk açılır
+            kuyruk = new Kuyruk();
+            kuyruklar.put(kopyaNo, kuyruk);
         }
-        KuyrukDugumu yeni = new KuyrukDugumu();   // Bulunamadı, yeni kuyruk listenin başına eklenir
-        yeni.kopyaNo = kopyaNo;
-        yeni.sonraki = kuyruklar;
-        kuyruklar = yeni;
-        return yeni.kuyruk;
+        return kuyruk;
     }
 
     // Dosyadan okunan ödünç kaydını ekler (DosyaIslemleri kullanır)
