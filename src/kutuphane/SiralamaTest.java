@@ -14,9 +14,11 @@ public class SiralamaTest {
         Kitap[] kitaplar = new Kitap[]{
             new Kitap(1, "Suç ve Ceza", "Dostoyevski", 1866),
             new Kitap(2, "Beyaz Zambaklar Ülkesinde", "Grigory Petrov", 1923),
-            new Kitap(3, "Kürk Mantolu Madonna", "Sabahattin Ali", 1943)
+            new Kitap(3, "Kürk Mantolu Madonna", "Sabahattin Ali", 1943),
+            new Kitap(4, "Çalıkuşu", "Reşat Nuri Güntekin", 1922),
+            new Kitap(5, "ask", "Deneme Yazar", 2001) // kucuk harfle baslayan kitap
         };
-
+// Beklenen ada gore sira: ask, Beyaz Zambaklar Ülkesinde, Çalıkuşu, Kürk Mantolu Madonna, Suç ve Ceza
         // TEST 1: Bubble Sort, kitap adına göre
         System.out.println("--- Ada Göre Sıralama ---");
         siralama.kitaplariAdaGoreSirala(kitaplar);   // dizi yerinde sıralanır
@@ -43,7 +45,7 @@ public class SiralamaTest {
         System.out.println("\n--- İade Tarihine Göre Sıralama ---");
         siralama.odunclariIadeTarihineGoreSirala(oduncler);
         for (int i = 0; i < oduncler.length; i++) {
-            System.out.println("Ödünç ID: " + oduncler[i].getOduncId() + " -> Son Tarih: " + oduncler[i].getBeklenenIade());
+        System.out.println("Ödünç ID: " + oduncler[i].getOduncId() + " -> Son Tarih: " + oduncler[i].getBeklenenIade());
         }
     }
 }

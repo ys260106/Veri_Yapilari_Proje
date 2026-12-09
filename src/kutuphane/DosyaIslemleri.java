@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 public class DosyaIslemleri {
@@ -45,7 +46,7 @@ public class DosyaIslemleri {
     private void uyeleriKaydet(UyeListesi uyeler){
         //üye listesi bağlı liste olduğu için getBas ile başı alıyor
         //while döngüyle sonraki referansını takip ederek sona kadar gidiyor
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(UYELER_DOSYA))){
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(UYELER_DOSYA, StandardCharsets.UTF_8))){
             Uye mevcut = uyeler.getBas();
             while (mevcut != null){
                 bw.write(mevcut.getUyeNo() + ";" + mevcut.getAdSoyad());
@@ -57,16 +58,18 @@ public class DosyaIslemleri {
         }
     }
     private void kitaplariVeKopyalariKaydet(KitapListesi kitaplar){
-        try (BufferedWriter bwKitap = new BufferedWriter(new FileWriter(KITAPLAR_DOSYA));
-             BufferedWriter bwKopya = new BufferedWriter(new FileWriter(KOPYALAR_DOSYA))) {
+        try (BufferedWriter bwKitap = new BufferedWriter(new FileWriter(KITAPLAR_DOSYA,
+                StandardCharsets.UTF_8));
+            BufferedWriter bwKopya = new BufferedWriter(new FileWriter(KOPYALAR_DOSYA,
+                StandardCharsets.UTF_8))) {
             // dış döngü kitapları iç döngü o kitabın kopyasını geziyor
             // kitap bilgisi kitap.txt e kopyası ise kopya.txt e gidiyor
             // kopya satırında kitapNo da yazılı böylece yüklerken hangi kitap olduğunu buluyor
             Kitap k = kitaplar.getBas();
             while (k != null){
-                bwKitap.write(k.getKitapNo() + ";" + k.getAd() + ";" + k.getYazar() + ";" + k.getYayinYili());
-                bwKitap.newLine();
-
+                bwKitap.write(k.getKitapNo() + ";" + k.getAd() + ";" + k.getYazar() + ";" +
+                     k.getYayinYili());
+                     bwKitap.newLine();
                 KitapKopyasi kopya = k.getIlkKopya();
                 while (kopya != null) {
                     bwKopya.write(kopya.getKopyaNo() + ";" + kopya.getKitapNo() + ";"
@@ -83,7 +86,8 @@ public class DosyaIslemleri {
     private void oduncleriKaydet(OduncListesi oduncler) {
         //beklenen iade tarihini yazıyorum
         //iade edilip edilmediği de true-false olarak kaydediliyor
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(ODUNCLER_DOSYA))) {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(ODUNCLER_DOSYA,
+                StandardCharsets.UTF_8))) {
             Odunc o = oduncler.getBas();
             while (o != null) {
                 bw.write(o.getOduncId() + ";" + o.getKopyaNo() + ";" + o.getUyeNo() + ";"
@@ -102,7 +106,8 @@ public class DosyaIslemleri {
         //kuyruk varsa ilkiGoster ile baştaki talepten başlayıp sonraki ile ilerleyerek yazıyor
         //kuyruğu bozmadan sadece okuyor talepleri çıkarmıyor
         //kuyruk sırası dosyada da korunuyor
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(TALEPLER_DOSYA))) {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(TALEPLER_DOSYA,
+                StandardCharsets.UTF_8))) {
             Kitap kitap = k.getKitaplar().getBas();
             while (kitap != null) {
                 KitapKopyasi kopya = kitap.getIlkKopya();
@@ -132,7 +137,7 @@ public class DosyaIslemleri {
         if(!dosya.exists()){
             return; 
         }
-        try (BufferedReader br = new BufferedReader(new FileReader(dosya))){
+        try (BufferedReader br = new BufferedReader(new FileReader(dosya, StandardCharsets.UTF_8))){
             //dosyayı satır satır okuyor null gelince dosya bitmiş demektir
             String satir;
             while((satir=br.readLine()) != null){
@@ -140,13 +145,18 @@ public class DosyaIslemleri {
                     //satir.trim().isEmpty() ise atlıyorum boş satır hataya yol açmasın
                     continue;
                 }
+                try{
                 String[] parca= satir.split(";");
                 int uyeNo = Integer.parseInt(parca[0]);
                 //dosyadan her şey yazı olarak gelir sayı alanlarını parseInt ile int e çeviriyor
                 String adSoyad = parca[1];
                 uyeler.uyeKaydet(uyeNo,adSoyad);
-            }
-        }catch (IOException e){
+                } catch (RuntimeException hata) { // bozuk satir tum yuklemeyi durdurmasin
+                    System.err.println("Bozuk satir atlandi: " + satir);
+                }
+                }
+            
+        } catch (IOException e){
             System.err.println("Üyeler yüklenmedi: "+e.getMessage());
         }
     }
@@ -156,18 +166,22 @@ public class DosyaIslemleri {
         if(!dosya.exists()){
             return;
         }
-        try (BufferedReader br = new BufferedReader(new FileReader(dosya))){
+        try (BufferedReader br = new BufferedReader(new FileReader(dosya, StandardCharsets.UTF_8))){
             String satir;
             while((satir=br.readLine())!=null){
                 if(satir.trim().isEmpty()){
                     continue;
                 }
+                try{
                 String[] parca = satir.split(";");
                 int kitapNo = Integer.parseInt(parca[0]);
                 String ad = parca[1];
                 String yazar = parca[2];
                 int yayinYili = Integer.parseInt(parca[3]);
                 kitaplar.kitapEkle(kitapNo,ad,yazar,yayinYili);
+                } catch (RuntimeException hata) { // bozuk satir tum yuklemeyi durdurmasin
+                    System.err.println("Bozuk satir atlandi: " + satir);
+                }
             }
         } catch (IOException e){
             System.err.println("Kitaplar yüklenmedi: "+e.getMessage());
@@ -182,12 +196,13 @@ public class DosyaIslemleri {
         if(!dosya.exists()){
             return;
         }
-        try (BufferedReader br = new BufferedReader(new FileReader(dosya))){
+        try (BufferedReader br = new BufferedReader(new FileReader(dosya, StandardCharsets.UTF_8))){
             String satir;
             while((satir = br.readLine())!=null){
                 if(satir.trim().isEmpty()){
                     continue;
                 }
+                try{
                 String[] parca = satir.split(";");
                 int kopyaNo = Integer.parseInt(parca[0]);
                 int kitapNo = Integer.parseInt(parca[1]);
@@ -200,6 +215,9 @@ public class DosyaIslemleri {
                     kopya.setDurum(durum);
                     kopya.setAyrilanUyeNo(ayrilanUyeNo);
             }
+                } catch (RuntimeException hata) { // bozuk satir tum yuklemeyi durdurmasin
+                    System.err.println("Bozuk satir atlandi: " + satir);
+                }
         }
     }catch(IOException e){
         System.err.println("Kopyalar yüklenmedi: "+e.getMessage());
@@ -214,12 +232,13 @@ public class DosyaIslemleri {
         if (!dosya.exists()) {
             return;
         }
-        try (BufferedReader br = new BufferedReader(new FileReader(dosya))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(dosya, StandardCharsets.UTF_8))) {
             String satir;
             while ((satir = br.readLine()) != null) {
                 if (satir.trim().isEmpty()) {
                     continue;
                 }
+                try{
                 String[] parca = satir.split(";");
                 int oduncId = Integer.parseInt(parca[0]);
                 int kopyaNo = Integer.parseInt(parca[1]);
@@ -233,6 +252,9 @@ public class DosyaIslemleri {
                     o.iadeEt();
                 }
                 oduncServisi.dosyadanOduncEkle(o);
+                } catch (RuntimeException hata) { // bozuk satir tum yuklemeyi durdurmasin
+                    System.err.println("Bozuk satir atlandi: " + satir);
+                }
             }
         } catch (IOException e) {
             System.err.println("Ödünçler yüklenemedi: " + e.getMessage());
@@ -246,12 +268,13 @@ public class DosyaIslemleri {
         if (!dosya.exists()) {
             return;
         }
-        try (BufferedReader br = new BufferedReader(new FileReader(dosya))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(dosya, StandardCharsets.UTF_8))) {
             String satir;
             while ((satir = br.readLine()) != null) {
                 if (satir.trim().isEmpty()) {
                     continue;
                 }
+                try{
                 String[] parca = satir.split(";");
                 int talepId = Integer.parseInt(parca[0]);
                 int uyeNo = Integer.parseInt(parca[1]);
@@ -260,6 +283,9 @@ public class DosyaIslemleri {
 
                 BeklemeTalebi talep = new BeklemeTalebi(talepId, uyeNo, kitapNo, kopyaNo);
                 oduncServisi.dosyadanTalepEkle(talep);
+                } catch (RuntimeException hata) { // bozuk satir tum yuklemeyi durdurmasin
+                    System.err.println("Bozuk satir atlandi: " + satir);
+                }
             }
         } catch (IOException e) {
             System.err.println("Talepler yüklenemedi: " + e.getMessage());

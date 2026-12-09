@@ -3,6 +3,20 @@ package kutuphane;
 public class KutuphaneSiralama {
     // iki stringi alfabetik karşılaştırır
     // negatif: a önce 0: eşit pozitif: a sonra
+    
+    private static final String ALFABE = "aAbBcCçÇdDeEfFgGğĞhHıIiİjJkKlLmMnNoOöÖpPqQrRsSşŞtTuUüÜvVwWxXyYzZ";
+    
+    
+    // Harfin Turkce alfabedeki sirasi; buyuk ve kucuk harf ayni siradadir.
+    // Harf degilse (bosluk, rakam) harflerden once gelir.
+    private int harfSirasi(char c) {
+        for (int i = 0; i < ALFABE.length(); i++) {
+            if (ALFABE.charAt(i) == c) {
+                return i / 2;
+            }
+        }
+        return c - 100000;
+    }
 
     private int metinKarsilastir(String a, String b) {
         // null kontrolleri: null olan küçük sayılır hata vermez
@@ -26,8 +40,10 @@ public class KutuphaneSiralama {
             char c1 = a.charAt(i);
             char c2 = b.charAt(i);
             // ilk farklı harfte karar ver
-            if (c1 != c2) {
-                return c1 - c2;
+            int s1 = harfSirasi(c1);    
+            int s2 = harfSirasi(c2);
+            if (s1 != s2) {
+                return s1 - s2;
             }
         }
       // kısa olan kelimenin tüm harfleri aynıysa uzunluk farkını döndürüyorum
