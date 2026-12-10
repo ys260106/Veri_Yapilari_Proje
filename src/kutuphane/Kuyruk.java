@@ -96,6 +96,47 @@ public class Kuyruk {
         return false;                            // Talep bulunamadı
     }
 
+    // Üye silinirken o üyenin bu kuyruktaki BÜTÜN taleplerini siler: O(n)
+    // Silinen talep sayısını döndürür
+    public int uyeTalepleriniSil(int uyeNo) {
+        int silinen = 0;
+        BeklemeTalebi onceki = null;
+        BeklemeTalebi gecici = bas;
+        while (gecici != null) {
+            BeklemeTalebi sonraki = gecici.sonraki;   // Bağ koparılmadan önce saklanır
+            if (gecici.getUyeNo() == uyeNo) {
+                if (onceki == null) {                 // Baştaki siliniyor
+                    bas = sonraki;
+                } else {
+                    onceki.sonraki = sonraki;         // Aradaki atlanır
+                }
+                if (gecici == son) {                  // Sondaki silindiyse son geri gelir
+                    son = onceki;
+                }
+                gecici.sonraki = null;
+                boyut--;
+                silinen++;
+            } else {
+                onceki = gecici;                      // Silinmeyen düğüm "önceki" olur
+            }
+            gecici = sonraki;
+        }
+        return silinen;
+    }
+
+    // Kuyruğu bozmadan diziye kopyalar (OduncPanel tabloda göstermek için kullanır): O(n)
+    public BeklemeTalebi[] diziyeCevir() {
+        BeklemeTalebi[] dizi = new BeklemeTalebi[boyut];
+        BeklemeTalebi gecici = bas;
+        int i = 0;
+        while (gecici != null) {
+            dizi[i] = gecici;
+            i++;
+            gecici = gecici.sonraki;
+        }
+        return dizi;
+    }
+
     // Kuyruktaki talepleri sırasıyla yazdırır: O(n)
     public void listele() {
         if (bosMu()) {

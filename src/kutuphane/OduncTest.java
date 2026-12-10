@@ -70,5 +70,24 @@ public class OduncTest {
         System.out.println("Bugun gecikmis mi? " + son.gecikmisMi(LocalDate.now()));
         System.out.println("20 gun sonra gecikmis mi? " + son.gecikmisMi(LocalDate.now().plusDays(20)));
         System.out.println("Toplam odunc kaydi: " + oduncler.getBoyut());
+
+        // 7. Üye silme: kopya ayrılmış üye silinince kopya sıradakine geçmeli
+        System.out.println("\n===== 7. UYE SILME =====");
+        uyeler.uyeKaydet(104, "Zeynep Ak");
+        kitaplar.kopyaEkle(1, 501);
+        servis.oduncVer(101, 501, sonTarih);
+        servis.beklemeTalebiOlustur(102, 501);
+        servis.beklemeTalebiOlustur(104, 501);
+        servis.iadeAl(501);                               // 102'ye ayrıldı
+        try {
+            servis.uyeSil(103);                           // 103'ün elinde kopya 500 var
+        } catch (IllegalArgumentException e) {
+            System.out.println("HATA: " + e.getMessage());
+        }
+        servis.uyeSil(102);                               // 102 silinir, kopya 104'e geçmeli
+        System.out.println(kitaplar.kopyaBul(501));       // AYRILDI (Uye 104 icin)
+        servis.uyeSil(104);                               // 104 de silinir, sıra boş
+        System.out.println(kitaplar.kopyaBul(501));       // RAFTA
+        System.out.println("501 kuyrugu bos mu? " + servis.kuyrukGetir(501).bosMu());
     }
 }

@@ -134,6 +134,49 @@ public class OduncServisi {
         kuyrukGetir(t.getKopyaNo()).kuyrugaEkle(t);
     }
 
+    // Üyeyi ödünç/bekleme kayıtlarıyla birlikte güvenle siler (UyePanel BUNU çağırır,
+    // UyeListesi.uyeSil'i doğrudan çağırmaz). Sıra önemli:
+    // 1) kontrol  2) üyenin bütün bekleme taleplerini sil  3) üyeyi listeden sil
+    // 4) silinen üyeye AYRILMIŞ kopyaları sıradakine (yoksa rafa) geçir
+    public boolean uyeSil(int uyeNo) {
+        Uye uye = uyeler.uyeBul(uyeNo);
+        if (uye == null) {
+            throw new IllegalArgumentException(uyeNo + " numaralı üye bulunamadı!");
+        }
+        if (!uye.silinebilirMi()) {
+            throw new IllegalArgumentException(uyeNo + " numaralı üyenin elinde iade edilmemiş "
+                    + uye.getAcikOduncSayisi() + " kitap var, silinemez!");
+        }
+        // 2) Bütün kopyaların kuyruklarından bu üyenin taleplerini çıkar
+        Kitap kitap = kitaplar.getBas();
+        while (kitap != null) {
+            KitapKopyasi kopya = kitap.getIlkKopya();
+            while (kopya != null) {
+                Kuyruk kuyruk = kuyruklar.get(kopya.getKopyaNo()); // kuyrukGetir değil: boş kuyruk açmasın
+                if (kuyruk != null) {
+                    kuyruk.uyeTalepleriniSil(uyeNo);
+                }
+                kopya = kopya.sonraki;
+            }
+            kitap = kitap.sonraki;
+        }
+        // 3) Üyeyi listeden sil
+        boolean silindi = uyeler.uyeSil(uyeNo);
+        // 4) Bu üyeye ayrılmış kopya kalmasın, yoksa kopya sonsuza kadar AYRILDI'da takılır
+        kitap = kitaplar.getBas();
+        while (kitap != null) {
+            KitapKopyasi kopya = kitap.getIlkKopya();
+            while (kopya != null) {
+                if (kopya.ayrildiMi() && kopya.getAyrilanUyeNo() == uyeNo) {
+                    siradakineAyir(kopya);
+                }
+                kopya = kopya.sonraki;
+            }
+            kitap = kitap.sonraki;
+        }
+        return silindi;
+    }
+
     // Kuyruktaki ilk üyeye kopyayı ayırır, sıra boşsa kopya rafa döner
     private void siradakineAyir(KitapKopyasi kopya) {
         Kuyruk kuyruk = kuyrukGetir(kopya.getKopyaNo());
@@ -148,4 +191,4 @@ public class OduncServisi {
         kopya.setDurum(KitapKopyasi.RAFTA);
         kopya.setAyrilanUyeNo(-1);
     }
-}
+}
