@@ -26,7 +26,6 @@ Bu proje, kitapların, kütüphane üyelerinin ve ödünç işlemlerinin yöneti
 
 ---
 
-### 2. Kitap Yönetimi, Üye Yönetimi, Bekleme Talepleri
 ### 2. Kitap Yönetimi ve Üye Yönetimi
 **Geliştirici:** Muhammed Yusuf Karataş  
 **Numarası:** 02250201028  
