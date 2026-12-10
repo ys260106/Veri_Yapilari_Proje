@@ -44,16 +44,22 @@ Bu proje, kitapların, kütüphane üyelerinin ve ödünç işlemlerinin yöneti
 ### 3. Ödünç Alma, İade İşlemleri ve Bekleme Sırası Yönetimi
 **Geliştirici:** Muhammed Faruk Akkösem  
 **Numarası:** 02250201080  
-**Seçilen Veri Yapısı:** Kuyruk (Queue / FIFO) ve Hash Tablosu (HashMap)  
+**Seçilen Veri Yapısı:** Kuyruk (Queue / FIFO) ve Ödünç Listesi (bağlı liste)  
+**Sınıflar:** `Odunc`, `BeklemeTalebi`, `Kuyruk`, `OduncListesi`, `OduncServisi`, `OduncPanel`, `OduncTest`
 
 **1. Temel İşlevler ve Çalışma Mantığı**
-- **Ödünç Verme ve Kuyruk Kontrolü:** Bir kitap kopyası ödünç verilmeden önce sistemde kopyaya ait aktif bir rezervasyon bulunup bulunmadığı kontrol edilir. Kopya boştaysa veya işlem yapan kişi sırada bekleyen hak sahibi üye ise ödünç kaydı oluşturulup aktif listeye eklenir. Dışarıda/ödünçte olan bir kopya için talep geldiğinde, ilgili kopyanın kuyruğuna yeni bir bekleme düğümü eklenir.
-- **İade Alma ve Hak Koruması:** Kitap kopyası iade edildiğinde mevcut ödünç kaydının durumu güncellenir. Ardından kopyanın kuyruğuna bakılır; bekleyen üye varsa en baştaki talep kuyruktan çekilerek kitap doğrudan o üyeye ayrılır.
-- **Kural Güvencesi:** İade sonrasında kuyruktaki ilk üyeye ayrılan kitap, o üye gelip teslim alana kadar başka hiçbir üyeye ödünç verilemez. Sıradaki üyenin talebini iptal etmesi durumunda ilgili kayıt kuyruktan temizlenir.
+- **Ödünç Verme:** Üye ve kopya bulunur. Kopya ödünçteyse verilmez. Kopya iade sonrası sıradaki bir üyeye ayrılmışsa (AYRILDI) yalnızca o üyeye verilir; başka bir üye isterse hata mesajı gösterilir. İade tarihi bugünden önce olamaz. Ödünç kaydı oluşturulur, kopya ÖDÜNÇTE olur ve üyenin açık ödünç sayısı artar.
+- **Bekleme Sırası:** Kopya raftaysa sıraya girilmez, doğrudan ödünç alınır. Ödünçte veya başkasına ayrılmış bir kopya için üye sıraya girer. Aynı üye aynı kopya için iki kez sıraya giremez; kopya zaten kendisindeyse veya kendisine ayrılmışsa da sıraya giremez. Üye sıradan vazgeçerse talebi kuyruğun ortasından da silinebilir.
+- **İade Alma ve Hak Koruması:** İade edilen ödünç kaydı silinmez, "iade edildi" olarak listede kalır. Ardından kopyanın kuyruğuna bakılır: bekleyen üye varsa kopya ilk sıradaki üyeye ayrılır (AYRILDI), kuyruk boşsa kopya rafa döner. Kuyruktan çıkan üye bu arada silinmişse atlanır ve sıradakine geçilir.
+- **Ayırma İptali:** Kopyanın ayrıldığı üye vazgeçerse kopya kuyruktaki bir sonraki üyeye geçer, kimse yoksa rafa döner.
+- **Üye Silme Güvencesi:** Elinde iade edilmemiş kitap olan üye silinemez. Silinen üyenin bütün bekleme talepleri kuyruklardan temizlenir; ona ayrılmış bir kopya varsa sıradaki üyeye geçer. Böylece hiçbir kopya kilitli kalmaz.
+- **Gecikme Takibi:** Kitap hâlâ üyedeyse ve son tarih geçtiyse ödünç gecikmiş sayılır.
+- **Dosyadan Yükleme:** Program açılırken ödünç kayıtları ve bekleme talepleri dosyadan geri yüklenir; ödünç ve talep numaraları kaldığı yerden devam eder, kuyruk sırası korunur.
 
-**2. Neden Kuyruk (Queue) ve HashMap Tercih Edildi?**
-- **FIFO (İlk Gelen İlk Çıkar) ile Adil Sıralama:** Proje şartnamesindeki *"İadede ilk bekleyen üyeye ayrılan kitap, başka üyeye verilmez"* kuralını en doğru sağlayan yapı Queue (Kuyruk) modelidir. Talepler kronolojik sıraya göre dizilir; ilk başvuran üye her zaman ilk sırada çıkarak hak kaybı önlenir.
-- **Hızlı ve Doğrudan Erişim:** Bir kitabın bekleme sırasını veya kime ayrıldığını öğrenmek için bütün listeyi baştan sona tek tek aramakla vakit kaybetmek yerine; HashMap sayesinde kitap numarasını verdiğimiz anda aradığımız bilgiye beklemeden, tek hamlede doğrudan ulaşılır.
+**2. Neden Bu Veri Yapıları Tercih Edildi?**
+- **Kuyruk (FIFO) ile Adil Sıralama:** Proje şartnamesindeki *"İadede ilk bekleyen üyeye ayrılan kitap, başka üyeye verilmez"* kuralını en doğru sağlayan yapı kuyruktur. İlk başvuran üye her zaman ilk sırada çıkar. Kuyruk, hazır `Queue` sınıfı kullanılmadan `BeklemeTalebi` düğümleri birbirine bağlanarak yazılmıştır; sıraya ekleme ve sıradan çıkarma O(1)'dir.
+- **Ödünç Listesi:** Bütün ödünç kayıtları (iade edilenler dahil) `OduncListesi` bağlı listesinde tutulur; yeni kayıt listenin sonuna O(1) sürede eklenir. Sıralama modülü için `diziyeCevir()` metodu kayıtları diziye kopyalar, asıl liste bozulmaz.
+- **Kuyrukların Hash Tablosunda Tutulması:** Her kitap kopyasının ayrı bir bekleme kuyruğu vardır. Bu kuyruklar, Yusuf Şahin'in yazdığı `KendiHashMap<Integer, Kuyruk>` içinde **kopya numarasına** göre tutulur. Böylece kopya numarası verildiği anda o kopyanın kuyruğuna bütün listeyi gezmeden, ortalama tek adımda (O(1)) ulaşılır.
 
 ---
 
