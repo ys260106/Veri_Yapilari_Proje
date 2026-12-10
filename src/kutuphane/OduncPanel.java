@@ -36,6 +36,7 @@ public class OduncPanel extends JPanel {
     private DefaultTableModel oduncModeli;
     private DefaultTableModel kuyrukModeli;
     private JTable kuyrukTablosu;
+    private DefaultTableModel kopyaModeli;     // sagdaki "Kopyalar" tablosu
 
     public OduncPanel(Kutuphane k) {
         this.kutuphane = k;
@@ -87,8 +88,27 @@ public class OduncPanel extends JPanel {
         kuyrukKismi.add(lblKopyaDurumu, BorderLayout.NORTH);
         kuyrukKismi.add(new JScrollPane(kuyrukTablosu), BorderLayout.CENTER);
 
-        JSplitPane bolme = new JSplitPane(JSplitPane.VERTICAL_SPLIT, new JScrollPane(oduncTablosu), kuyrukKismi);
-        bolme.setResizeWeight(0.6);
+        JSplitPane solBolme = new JSplitPane(JSplitPane.VERTICAL_SPLIT, new JScrollPane(oduncTablosu), kuyrukKismi);
+        solBolme.setResizeWeight(0.6);
+
+        // Sag taraf: butun kopyalar ve durumlari. Tiklaninca Kopya No kutusu dolar,
+        // boylece kullanici kopya numarasini ezberlemek zorunda kalmaz.
+        kopyaModeli = duzenlenemezModel(new String[]{"Kopya No", "Kitap Adı", "Durum"});
+        JTable kopyaTablosu = new JTable(kopyaModeli);
+        kopyaTablosu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        JPanel kopyaKismi = new JPanel(new BorderLayout());
+        kopyaKismi.add(new JLabel(" Kopyalar (tıklayınca Kopya No'ya yazılır)"), BorderLayout.NORTH);
+        kopyaKismi.add(new JScrollPane(kopyaTablosu), BorderLayout.CENTER);
+        kopyaTablosu.getSelectionModel().addListSelectionListener(e -> {
+            int satir = kopyaTablosu.getSelectedRow();
+            if (!e.getValueIsAdjusting() && satir >= 0) {
+                txtKopyaNo.setText(String.valueOf(kopyaModeli.getValueAt(satir, 0)));
+                kuyruguGoster((Integer) kopyaModeli.getValueAt(satir, 0));
+            }
+        });
+
+        JSplitPane bolme = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, solBolme, kopyaKismi);
+        bolme.setResizeWeight(0.68);
         add(bolme, BorderLayout.CENTER);
 
         // ----- Olaylar -----
@@ -136,7 +156,26 @@ public class OduncPanel extends JPanel {
                     o.getKopyaNo(), o.getBeklenenIade(), durum});
             o = o.sonraki;
         }
+        kopyalariDoldur();
         kuyruguGoster(sayiyaCevirVeyaSifir(txtKopyaNo.getText()));
+    }
+
+    // Sagdaki tabloya butun kitaplarin butun kopyalarini durumlariyla yazar
+    private void kopyalariDoldur() {
+        kopyaModeli.setRowCount(0);
+        Kitap kitap = kutuphane.getKitaplar().getBas();
+        while (kitap != null) {
+            KitapKopyasi kopya = kitap.getIlkKopya();
+            while (kopya != null) {
+                String durum = kopya.getDurum();
+                if (kopya.ayrildiMi()) {
+                    durum += " (Üye " + kopya.getAyrilanUyeNo() + ")";
+                }
+                kopyaModeli.addRow(new Object[]{kopya.getKopyaNo(), kitap.getAd(), durum});
+                kopya = kopya.sonraki;
+            }
+            kitap = kitap.sonraki;
+        }
     }
 
     // Kopyanın durumunu yazıya, bekleme kuyruğunu alt tabloya yazar
