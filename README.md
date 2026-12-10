@@ -27,18 +27,26 @@ Bu proje, kitapların, kütüphane üyelerinin ve ödünç işlemlerinin yöneti
 ---
 
 ### 2. Kitap Yönetimi, Üye Yönetimi, Bekleme Talepleri
+### 2. Kitap Yönetimi ve Üye Yönetimi
 **Geliştirici:** Muhammed Yusuf Karataş  
 **Numarası:** 02250201028  
-**Seçilen Veri Yapısı:** Çift Yönlü Bağlı Liste (Doubly Linked List)  
+**Seçilen Veri Yapısı:** Çift Yönlü Bağlı Liste (Doubly Linked List) — üyeler ve kitaplar için; her kitabın kopyaları için kitabın içinde tek yönlü kopya listesi  
+**Sınıflar:** `Uye`, `UyeListesi`, `Kitap`, `KitapKopyasi`, `KitapListesi`, `UyePanel`, `KitapPanel`, `UyeKitapTest`
 
 **1. Temel İşlevler ve Çalışma Mantığı**
-- **Kaydetme / Ekleme İşlemleri:** Yeni kütüphane üyelerinin sisteme dinamik olarak kaydedilmesi ve üye bilgilerinin bellekte tutulması. Stoğu tükenen veya ödünçte olan kitaplar için üyeler adına bekleme taleplerinin oluşturulması ve ilgili kitap/üye düğümlerine bağlanması.
-- **Silme İşlemleri ve İlişkisel Temizleme:** Üyenin vazgeçtiği veya talebinin süresi dolduğu durumlarda bekleme talebi kaydının silinmesi. Silinmek istenen kitap kopyası veya üyenin açık/aktif bir ödünç ilişkisinin bulunmadığı öncelikle kontrol edilir. Herhangi bir aktif ödünç bağı yoksa; nesneye ait tüm referanslar temizlenerek düğüm çift yönlü listeden güvenle koparılır ve bellek sızıntısı (memory leak) önlenir.
+- **Üye Kaydetme:** Yeni üye listenin sonuna eklenir. Üye numarası 0'dan büyük olmalı ve sistemde tek olmalıdır; ad soyad boş olamaz ve `;` karakteri içeremez (`;` kayıt dosyasında alan ayırıcıdır).
+- **Kitap ve Kopya Ekleme:** Kitap numarası sistemde tektir; kitap adı ve yazar boş olamaz, `;` içeremez. Her kitabın fiziksel kopyaları kitabın içindeki kopya listesinde tutulur. Kopya numarası bütün sistemde tektir ve yeni kopya RAFTA durumunda başlar.
+- **Silme Kuralları:** Elinde iade edilmemiş kitap olan üye silinemez. Kopyalarının hepsi rafta olmayan (ödünçte veya bir üyeye ayrılmış kopyası bulunan) kitap silinemez. Rafta olmayan kopya silinemez. Silinen düğümün önceki ve sonraki düğümleri birbirine bağlanır, ardından düğümün kendi bağlantıları temizlenir.
+- **Üye Silmede Modüller Arası Temizlik:** Üye arayüzden silinirken ödünç modülünün `OduncServisi.uyeSil()` metodu kullanılır; böylece üyenin bekleme talepleri de silinir ve ona ayrılmış bir kopya varsa sıradaki üyeye geçer.
+- **Diğer Modüllere Hizmet:** Ödünç modülü `uyeBul`, `kitapBul` ve `kopyaBul` ile kayıtları doğrular; sorgu ve dosya modülleri listeleri `getBas()` ile gezer; sıralama modülü `diziyeCevir()` ile listenin dizi kopyasını alır, böylece asıl liste bozulmaz.
+- **Hata Yönetimi:** Kurala aykırı her işlemde Türkçe mesajlı `IllegalArgumentException` fırlatılır; Üyeler ve Kitaplar sekmeleri bu mesajı kullanıcıya pencere ile gösterir.
 
-**2. Neden Çift Yönlü Bağlı Liste (Doubly Linked List) Tercih Edildi?**
-- **Dinamik Bellek ve İlişki Yönetimi:** Harici bir SQL veritabanı kullanılmadığı ve tüm verilerin RAM üzerinde tutulduğu bu mimaride, ekleme ve silme sıklığı oldukça yüksektir. Çift yönlü bağlı liste, sabit boyutlu dizilerin dezavantajlarını ortadan kaldırarak bellek üzerinde esnek bir büyüme ve küçülme sağlar.
-- **Güvenli Düğüm Kaldırma:** Hem ileri (next) hem geri (prev) yönlü işaretçi barındırdığı için; listeden bir üye veya kitap kopyası silinirken, bağlı olduğu bekleme talebi ilişkilerinin koparılması ve işaretçilerin güncellenmesi tek yönlü listelere kıyasla çok daha hatasız ve yüksek performansla gerçekleştirilmektedir.
-
+**2. Neden Çift Yönlü Bağlı Liste Tercih Edildi?**
+- **Dinamik Bellek:** Harici bir veritabanı kullanılmadığı ve tüm veriler RAM'de tutulduğu için ekleme ve silme sıktır. Bağlı liste sabit boyutlu dizilerin aksine büyüyüp küçülebilir; silmede elemanları kaydırmak gerekmez.
+- **Sona O(1) Ekleme:** Listenin `son` işaretçisi tutulduğu için yeni kayıt, listeyi baştan sona gezmeden doğrudan sona eklenir.
+- **Kolay ve Güvenli Düğüm Kaldırma:** Silinecek düğüm bulunduktan sonra `onceki` bağı sayesinde önceki düğüm yeniden aranmadan düğüm O(1) sürede listeden koparılır (düğümü bulmak O(n)'dir). Baştaki, ortadaki ve sondaki düğüm silme durumları ayrı ayrı ele alınır.
+- **İki Yönlü Gezinme:** Liste hem baştan sona hem sondan başa gezilebilir (`tersListele`).
+- **Kopyalar İçin Tek Yönlü Liste:** Bir kitabın kopya sayısı azdır ve kopyalar yalnızca baştan gezilir; bu yüzden kopya listesi için tek yönlü bağ yeterlidir.
 ---
 
 ### 3. Ödünç Alma, İade İşlemleri ve Bekleme Sırası Yönetimi
