@@ -35,11 +35,15 @@ public Kitap kitapBul(int kitapNo) {
 }
 //Yeni kitabı liste sonuna ekler ve aynı numaralı kitap varsa eklemez false döner returnde.
  public boolean kitapEkle(int kitapNo, String ad, String yazar, int yil) {
-        if (kitapBul(kitapNo) != null) {
-            System.out.println("HATA: " + kitapNo + " numarali kitap zaten kayitli!");
-            return false;
+        if (kitapNo <= 0) {
+            throw new IllegalArgumentException("Kitap numarası 0'dan büyük olmalı!");
         }
-        Kitap yeni = new Kitap(kitapNo, ad, yazar, yil);
+        metinKontrol(ad, "Kitap adı");
+        metinKontrol(yazar, "Yazar");
+        if (kitapBul(kitapNo) != null) {
+            throw new IllegalArgumentException(kitapNo + " numaralı kitap zaten kayıtlı!");
+        }
+        Kitap yeni = new Kitap(kitapNo, ad.trim(), yazar.trim(), yil);
         if (bas == null) {          // liste bossa ilk kitap hem bas hem son
             bas = yeni;
             son = yeni;
@@ -59,12 +63,10 @@ public Kitap kitapBul(int kitapNo) {
     public boolean kitapSil(int kitapNo) {
         Kitap silinecek = kitapBul(kitapNo);
         if (silinecek == null) {
-            System.out.println("HATA: " + kitapNo + " numarali kitap bulunamadi!");
-            return false;
+            throw new IllegalArgumentException(kitapNo + " numaralı kitap bulunamadı!");
         }
         if (!silinecek.tumKopyalarRaftaMi()) {
-            System.out.println("HATA: " + kitapNo + " numarali kitabin oduncte veya ayrilmis kopyasi var, silinemez!");
-            return false;
+            throw new IllegalArgumentException(kitapNo + " numaralı kitabın ödünçte veya ayrılmış kopyası var, silinemez!");
         }
         // UyeListesi.uyeSil ile ayni mantik: onceki ve sonrakini birbirine bagla
         if (silinecek.onceki != null) {
@@ -89,13 +91,14 @@ public Kitap kitapBul(int kitapNo) {
      
     public boolean kopyaEkle(int kitapNo, int kopyaNo) {
         Kitap kitap = kitapBul(kitapNo);
+        if (kopyaNo <= 0) {
+            throw new IllegalArgumentException("Kopya numarası 0'dan büyük olmalı!");
+        }
         if (kitap == null) {
-            System.out.println("HATA: " + kitapNo + " numarali kitap bulunamadi, once kitabi ekleyin!");
-            return false;
+            throw new IllegalArgumentException(kitapNo + " numaralı kitap bulunamadı, önce kitabı ekleyin!");
         }
         if (kopyaBul(kopyaNo) != null) {      // baska kitapta bile olsa ayni numara olamaz
-            System.out.println("HATA: " + kopyaNo + " numarali kopya zaten var!");
-            return false;
+            throw new IllegalArgumentException(kopyaNo + " numaralı kopya zaten var!");
         }
         kitap.kopyaEkle(new KitapKopyasi(kopyaNo, kitapNo));
         return true;
@@ -124,12 +127,10 @@ public Kitap kitapBul(int kitapNo) {
     public boolean kopyaSil(int kopyaNo) {
         KitapKopyasi kopya = kopyaBul(kopyaNo);
         if (kopya == null) {
-            System.out.println("HATA: " + kopyaNo + " numarali kopya bulunamadi!");
-            return false;
+            throw new IllegalArgumentException(kopyaNo + " numaralı kopya bulunamadı!");
         }
         if (!kopya.raftaMi()) {
-            System.out.println("HATA: " + kopyaNo + " numarali kopya su an " + kopya.getDurum() + ", silinemez!");
-            return false;
+            throw new IllegalArgumentException(kopyaNo + " numaralı kopya şu an " + kopya.getDurum() + ", silinemez!");
         }
         Kitap kitap = kitapBul(kopya.getKitapNo());   // kopyanin ait oldugu kitap
         return kitap.kopyaCikar(kopyaNo);
@@ -149,6 +150,16 @@ public Kitap kitapBul(int kitapNo) {
             gecici = gecici.sonraki;
         }
         return dizi;
+    }
+
+    // Ad/yazar bos olamaz ve ';' iceremez (; dosyada alan ayiricidir)
+    private void metinKontrol(String metin, String alanAdi) {
+        if (metin == null || metin.trim().isEmpty()) {
+            throw new IllegalArgumentException(alanAdi + " boş olamaz!");
+        }
+        if (metin.indexOf(';') >= 0) {
+            throw new IllegalArgumentException(alanAdi + " ';' karakteri içeremez!");
+        }
     }
 
     //Tum kitaplari ve kopyalarini ekrana yazdirir. 
