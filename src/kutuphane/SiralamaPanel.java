@@ -34,7 +34,13 @@ public class SiralamaPanel extends JPanel {
         add(ustPanel, BorderLayout.NORTH);   // butonlar üstte
 
         // Tablo: başta boş model, sütunlar butona basılınca belirlenir
-        tabloModeli = new DefaultTableModel();
+        // isCellEditable false: tablo sadece gosterir, kullanici hucreyi degistiremez
+        tabloModeli = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int satir, int sutun) {
+                return false;
+            }
+        };
         tablo = new JTable(tabloModeli);
         add(new JScrollPane(tablo), BorderLayout.CENTER); // kaydırma çubuğu ile ortada
 

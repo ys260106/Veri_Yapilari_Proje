@@ -17,6 +17,23 @@ public class DosyaIslemleri {
     private static final String KOPYALAR_DOSYA = "kopyalar.txt";
     private static final String ODUNCLER_DOSYA = "oduncler.txt";
     private static final String TALEPLER_DOSYA = "talepler.txt";
+
+    // dosyalarin yazilacagi klasor; bos ise programin calistigi klasor
+    // test sinifi gecici bir klasor verir, boylece gercek verinin ustune yazilmaz
+    private final String klasor;
+
+    public DosyaIslemleri() {
+        this("");
+    }
+
+    public DosyaIslemleri(String klasor) {
+        this.klasor = (klasor == null) ? "" : klasor;
+    }
+
+    // dosya adini klasorle birlestirip File nesnesi dondurur
+    private File dosya(String ad) {
+        return klasor.isEmpty() ? new File(ad) : new File(klasor, ad);
+    }
         
     public void kaydet(Kutuphane k){
         if(k==null){ //null kontrolü: kutuphane null ise hata vermesin diye metottan çıkıyorum
@@ -46,7 +63,7 @@ public class DosyaIslemleri {
     private void uyeleriKaydet(UyeListesi uyeler){
         //üye listesi bağlı liste olduğu için getBas ile başı alıyor
         //while döngüyle sonraki referansını takip ederek sona kadar gidiyor
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(UYELER_DOSYA, StandardCharsets.UTF_8))){
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(dosya(UYELER_DOSYA), StandardCharsets.UTF_8))){
             Uye mevcut = uyeler.getBas();
             while (mevcut != null){
                 bw.write(mevcut.getUyeNo() + ";" + mevcut.getAdSoyad());
@@ -58,9 +75,9 @@ public class DosyaIslemleri {
         }
     }
     private void kitaplariVeKopyalariKaydet(KitapListesi kitaplar){
-        try (BufferedWriter bwKitap = new BufferedWriter(new FileWriter(KITAPLAR_DOSYA,
+        try (BufferedWriter bwKitap = new BufferedWriter(new FileWriter(dosya(KITAPLAR_DOSYA),
                 StandardCharsets.UTF_8));
-            BufferedWriter bwKopya = new BufferedWriter(new FileWriter(KOPYALAR_DOSYA,
+            BufferedWriter bwKopya = new BufferedWriter(new FileWriter(dosya(KOPYALAR_DOSYA),
                 StandardCharsets.UTF_8))) {
             // dış döngü kitapları iç döngü o kitabın kopyasını geziyor
             // kitap bilgisi kitap.txt e kopyası ise kopya.txt e gidiyor
@@ -86,7 +103,7 @@ public class DosyaIslemleri {
     private void oduncleriKaydet(OduncListesi oduncler) {
         //beklenen iade tarihini yazıyorum
         //iade edilip edilmediği de true-false olarak kaydediliyor
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(ODUNCLER_DOSYA,
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(dosya(ODUNCLER_DOSYA),
                 StandardCharsets.UTF_8))) {
             Odunc o = oduncler.getBas();
             while (o != null) {
@@ -106,7 +123,7 @@ public class DosyaIslemleri {
         //kuyruk varsa ilkiGoster ile baştaki talepten başlayıp sonraki ile ilerleyerek yazıyor
         //kuyruğu bozmadan sadece okuyor talepleri çıkarmıyor
         //kuyruk sırası dosyada da korunuyor
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(TALEPLER_DOSYA,
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(dosya(TALEPLER_DOSYA),
                 StandardCharsets.UTF_8))) {
             Kitap kitap = k.getKitaplar().getBas();
             while (kitap != null) {
@@ -132,7 +149,7 @@ public class DosyaIslemleri {
     }
     private void uyeleriYukle(UyeListesi uyeler){
         //uyeler.uyeKaydet ile üyeyi listeye ekliyor
-        File dosya = new File(UYELER_DOSYA);
+        File dosya = dosya(UYELER_DOSYA);
         //dosya yoksa metottan çıkıyor hata vermiyor
         if(!dosya.exists()){
             return; 
@@ -162,7 +179,7 @@ public class DosyaIslemleri {
     }
     private void kitaplariYukle(KitapListesi kitaplar) {
         //kitapEkle ile kitabı listeye ekliyor
-        File dosya = new File(KITAPLAR_DOSYA);
+        File dosya = dosya(KITAPLAR_DOSYA);
         if(!dosya.exists()){
             return;
         }
@@ -192,7 +209,7 @@ public class DosyaIslemleri {
         //sonra kopyaBul ile bulup setDurum ve setAyrilanUyeNo ile dosyadaki durumunu geri yüklüyor
         //kopya ödünçteyse yüklendikten sonra da ödünçte görünüyor
         //null kontrolü var bulunamazsa hata vermiyor
-        File dosya = new File(KOPYALAR_DOSYA);
+        File dosya = dosya(KOPYALAR_DOSYA);
         if(!dosya.exists()){
             return;
         }
@@ -228,7 +245,7 @@ public class DosyaIslemleri {
         //Boolean.parseBoolean ile iade bilgisini alıyor
         //yeni odunc nesnesi oluşturup iade edilmişse iadeEt çağırıyor
         //dosyadanOduncEkle ile servise veriyor
-        File dosya = new File(ODUNCLER_DOSYA);
+        File dosya = dosya(ODUNCLER_DOSYA);
         if (!dosya.exists()) {
             return;
         }
@@ -264,7 +281,7 @@ public class DosyaIslemleri {
     private void talepleriYukle(OduncServisi oduncServisi) {
         //BeklemeTalebi nesnesi oluşturup dosyadanTalepEkle ile ilgili kuyruğa ekliyor
         //dosyada sıra korunduğu için kuyruk sırası da aynı kalıyor
-        File dosya = new File(TALEPLER_DOSYA);
+        File dosya = dosya(TALEPLER_DOSYA);
         if (!dosya.exists()) {
             return;
         }

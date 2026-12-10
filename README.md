@@ -70,18 +70,24 @@ Bu proje, kitapların, kütüphane üyelerinin ve ödünç işlemlerinin yöneti
 
 ---
 
-### 4. Sıralama Modülü (Kitap ve Ödünç Sıralama İşlemleri)
+### 4. Sıralama, Dosya Kaydetme ve Sistemi Birleştirme
 **Geliştirici:** Ömer Faruk Afşar  
 **Numarası:** 02250201083  
-**Seçilen Yöntem ve Veri Yapısı:** Çift Yönlü Bağlı Liste Üzerinde Sıralama Algoritmaları (Bubble Sort / Karşılaştırma Mantığı)  
+**Seçilen Yöntem:** Dizi üzerinde üç farklı sıralama algoritması (Bubble Sort, Selection Sort, Insertion Sort)  
+**Sınıflar:** `KutuphaneSiralama`, `DosyaIslemleri`, `Kutuphane`, `Main`, `AnaPencere`, `SiralamaPanel`, `SiralamaTest`
 
 **1. Temel İşlevler ve Çalışma Mantığı**
-- **Kitapları Ada Göre Sıralama:** Sistemdeki kitap koleksiyonunun başlıkları (String değerler), alfabetik sıraya göre (`compareTo` metodu yardımıyla) karşılaştırılarak yeniden düzenlenir.
-- **Kitapları Yayın Yılına Göre Sıralama:** Kitapların yayın yılı verileri (int değerler) sayısal büyüklüklerine göre kıyaslanarak kronolojik düzene sokulur.
-- **Ödünçleri İade Tarihine Göre Sıralama:** Ödünç işlemlerine ait iade tarihleri taranarak sıralama yapılır; böylece yaklaşan veya geciken iadelerin takibi optimize edilir.
+- **Kitapları Ada Göre Sıralama (Bubble Sort):** Yan yana iki kitap karşılaştırılır, yanlış sıradaysa yer değiştirir. Hazır `compareTo` yerine kendi yazdığımız `metinKarsilastir` metodu kullanılır; Türkçe alfabe sırası (ç, ğ, ı, ö, ş, ü) korunur ve büyük/küçük harf fark etmez. Bir turda hiç yer değişmezse sıralama erken biter.
+- **Kitapları Yayın Yılına Göre Sıralama (Selection Sort):** Her turda sıralanmamış kısımdaki en eski kitap bulunur ve o kısmın başına konur.
+- **Ödünçleri İade Tarihine Göre Sıralama (Insertion Sort):** Dizinin sol tarafı sıralı kabul edilir, her yeni ödünç kaydı tarihine göre doğru yere yerleştirilir. Böylece iadesi en yakın (veya geciken) kayıtlar en üstte görünür.
+- **Asıl Liste Bozulmaz:** Sıralama bağlı listenin kendisinde yapılmaz. `KitapListesi.diziyeCevir()` ve `OduncListesi.diziyeCevir()` ile listenin dizi kopyası alınır, sıralama bu dizide yapılır.
+- **Dosyaya Kaydetme / Yükleme:** Program kapanırken bütün veriler beş metin dosyasına yazılır (`uyeler.txt`, `kitaplar.txt`, `kopyalar.txt`, `oduncler.txt`, `talepler.txt`); her satır bir kayıttır, alanlar `;` ile ayrılır. Program açılırken önce üyeler ve kitaplar, sonra kopyalar, en son ödünçler ve bekleme talepleri yüklenir; kopya durumu, kuyruk sırası ve numaralar kaldığı yerden devam eder. Bozuk bir satır yüklemeyi durdurmaz, atlanır.
+- **Sistemi Birleştirme:** `Kutuphane` sınıfı bütün listeleri ve servisleri tek yerde oluşturur; `Main` sistemi kurar, dosyadan yükler ve `AnaPencere`'yi açar. Her modülün paneli aynı `Kutuphane` nesnesini alır, böylece bütün sekmeler aynı veri üzerinde çalışır.
 
-**2. Neden Bu Yöntem Tercih Edildi?**
-- **Bellek Üzerinde Dinamik Uyum:** Harici bir SQL veritabanı olmaksızın RAM üzerinde çalışan Çift Yönlü Bağlı Liste (Doubly Linked List) yapısıyla tam uyumlu çalışacak şekilde tasarlanmıştır. İleri ve geri yönlü işaretçiler (`next` ve `prev`) sayesinde veri düğümleri arasında gezinmek ve sıralama algoritmalarını (yer değiştirme) uygulamak son derece pratiktir.
+**2. Neden Bu Yöntemler Tercih Edildi?**
+- **Dizi Üzerinde Sıralama:** Sıralama algoritmaları indeksle erişime (`d[j]`, `d[j+1]`) dayanır; dizide bu O(1)'dir, bağlı listede ise her erişim O(n) olurdu. Ayrıca dizi kopyası sıralandığı için diğer modüllerin kullandığı asıl liste değişmez.
+- **Üç Farklı Algoritma:** Bubble, Selection ve Insertion Sort'un üçü de O(n²)'dir ama farklı davranır: Bubble Sort zaten sıralı dizide erken çıkışla O(n)'e iner, Selection Sort en az yer değiştirmeyi yapar, Insertion Sort neredeyse sıralı veride (ödünçler genelde tarih sırasıyla eklenir) çok hızlıdır. Hepsi ek bellek kullanmadan yerinde (in-place) sıralar.
+- **Metin Dosyası:** Harici veritabanı kullanılmaması şartına uygundur; dosyalar herhangi bir metin editörüyle açılıp kontrol edilebilir.
 
 ---
 

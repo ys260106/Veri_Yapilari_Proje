@@ -18,12 +18,6 @@ public class AnaPencere extends JFrame {
 
         sekmeler = new JTabbedPane();                      // boş sekme paneli oluştur
         
-       // Her modülün sekmesi, hepsi aynı Kutuphane nesnesini alır
-       sekmeler.addTab("Üyeler", new UyePanel(k));
-       sekmeler.addTab("Kitaplar", new KitapPanel(k));
-       sekmeler.addTab("Ödünç / İade", new OduncPanel(k));
-       sekmeler.addTab("Sorgulama", new SorguPanel(k));
-
         // Arkadaşlarının modülleri main dalına birleştiğinde bu 4 satır açılacak:
         // sekmeler.addTab("Üyeler", new UyePanel(k));
         // sekmeler.addTab("Kitaplar", new KitapPanel(k));

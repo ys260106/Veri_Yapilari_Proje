@@ -1,1 +1,13 @@
 out/
+
+# Programin calisirken olusturdugu veri dosyalari 
+uyeler.txt
+kitaplar.txt
+kopyalar.txt
+oduncler.txt
+talepler.txt
+
+# NetBeans'in kendi dosyalari
+nbproject/
+build/
+dist/

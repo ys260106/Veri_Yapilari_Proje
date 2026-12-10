@@ -61,6 +61,7 @@ public class KutuphaneSiralama {
         int n = d.length; //n dizinin eleman sayısı
          //dış döngüde tur sayısı belirleniyor
         for (int i = 0; i < n - 1; i++) {
+            boolean degisti = false; // bu turda yer degistirme oldu mu
              // iç döngü komşuları karşılaştırıyor
             for (int j = 0; j < n - i - 1; j++) {
                 String ad1 = d[j].getAd();
@@ -72,7 +73,12 @@ public class KutuphaneSiralama {
                     Kitap temp = d[j];
                     d[j] = d[j + 1];
                     d[j + 1] = temp;
+                    degisti = true;
                 }
+            }
+            // hic yer degismediyse dizi zaten sirali, kalan turlara gerek yok (en iyi durum O(n))
+            if (!degisti) {
+                break;
             }
         }
     }
