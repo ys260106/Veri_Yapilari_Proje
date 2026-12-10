@@ -52,7 +52,7 @@ public class OduncPanel extends JPanel {
         txtGun = new JTextField(String.valueOf(VARSAYILAN_GUN), 4);
         kutular.add(new JLabel("Üye No:"));
         kutular.add(txtUyeNo);
-        kutular.add(new JLabel("Kopya No:"));
+        kutular.add(new JLabel("Kopya No (sağdaki listeden seçin):"));
         kutular.add(txtKopyaNo);
         kutular.add(new JLabel("Süre (gün):"));
         kutular.add(txtGun);
@@ -76,7 +76,7 @@ public class OduncPanel extends JPanel {
         add(ust, BorderLayout.NORTH);
 
         // ----- Orta kısım: ödünç kayıtları (üst) + kopyanın kuyruğu (alt) -----
-        oduncModeli = duzenlenemezModel(new String[]{"Ödünç No", "Üye No", "Kitap No", "Kopya No", "Son Tarih", "Durum"});
+        oduncModeli = duzenlenemezModel(new String[]{"Ödünç No", "Üye No", "Kitap No", "Kitap Adı", "Kopya No", "Son Tarih", "Durum"});
         kuyrukModeli = duzenlenemezModel(new String[]{"Sıra", "Talep No", "Üye No"});
         JTable oduncTablosu = new JTable(oduncModeli);
         oduncTablosu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -130,7 +130,7 @@ public class OduncPanel extends JPanel {
             int satir = oduncTablosu.getSelectedRow();
             if (!e.getValueIsAdjusting() && satir >= 0) {
                 txtUyeNo.setText(String.valueOf(oduncModeli.getValueAt(satir, 1)));
-                txtKopyaNo.setText(String.valueOf(oduncModeli.getValueAt(satir, 3)));
+                txtKopyaNo.setText(String.valueOf(oduncModeli.getValueAt(satir, 4)));
                 kuyruguGoster(sayiyaCevirVeyaSifir(txtKopyaNo.getText()));
             }
         });
@@ -153,7 +153,7 @@ public class OduncPanel extends JPanel {
                 durum = "Üyede";
             }
             oduncModeli.addRow(new Object[]{o.getOduncId(), o.getUyeNo(), o.getKitapNo(),
-                    o.getKopyaNo(), o.getBeklenenIade(), durum});
+                    kitapAdi(o.getKitapNo()), o.getKopyaNo(), o.getBeklenenIade(), durum});
             o = o.sonraki;
         }
         kopyalariDoldur();
@@ -186,7 +186,7 @@ public class OduncPanel extends JPanel {
             lblKopyaDurumu.setText(" Kuyruğu görmek için Kopya No yazıp 'Kuyruğu Göster'e basın.");
             return;
         }
-        String yazi = " Kopya " + kopyaNo + " — Durum: " + kopya.getDurum();
+        String yazi = " Kopya " + kopyaNo + " (" + kitapAdi(kopya.getKitapNo()) + ") — Durum: " + kopya.getDurum();
         if (kopya.ayrildiMi()) {
             yazi += " (Üye " + kopya.getAyrilanUyeNo() + " için ayrıldı)";
         }
@@ -209,7 +209,9 @@ public class OduncPanel extends JPanel {
             }
             Odunc yeni = kutuphane.getOduncServisi().oduncVer(uyeNo, kopyaNo, LocalDate.now().plusDays(gun));
             yenile();
-            bilgi("Ödünç verildi. Ödünç No: " + yeni.getOduncId() + ", son iade tarihi: " + yeni.getBeklenenIade());
+            // Kitap adini da yaziyoruz: kopya no yerine yanlislikla kitap no yazildiysa kullanici hemen fark etsin
+            bilgi("Ödünç verildi: \"" + kitapAdi(yeni.getKitapNo()) + "\" (kopya " + kopyaNo + ") → Üye " + uyeNo
+                    + "\nÖdünç No: " + yeni.getOduncId() + ", son iade tarihi: " + yeni.getBeklenenIade());
         } catch (IllegalArgumentException hata) {
             hataGoster(hata.getMessage());
         }
@@ -221,7 +223,7 @@ public class OduncPanel extends JPanel {
             Odunc odunc = kutuphane.getOduncServisi().iadeAl(kopyaNo);
             yenile();
             KitapKopyasi kopya = kutuphane.getKitaplar().kopyaBul(kopyaNo);
-            String mesaj = "Üye " + odunc.getUyeNo() + " kopya " + kopyaNo + "'u iade etti.";
+            String mesaj = "Üye " + odunc.getUyeNo() + ", \"" + kitapAdi(odunc.getKitapNo()) + "\" (kopya " + kopyaNo + ") iade etti.";
             if (kopya != null && kopya.ayrildiMi()) {
                 mesaj += "\nKopya sıradaki üyeye ayrıldı: Üye " + kopya.getAyrilanUyeNo()
                         + "\n(Başka üye bu kopyayı alamaz.)";
@@ -282,6 +284,12 @@ public class OduncPanel extends JPanel {
         } catch (IllegalArgumentException hata) {
             hataGoster(hata.getMessage());
         }
+    }
+
+    // Kitap numarasindan kitap adini bulur (kitap silinmisse bunu yazar)
+    private String kitapAdi(int kitapNo) {
+        Kitap kitap = kutuphane.getKitaplar().kitapBul(kitapNo);
+        return (kitap == null) ? "(silinmiş kitap)" : kitap.getAd();
     }
 
     private DefaultTableModel duzenlenemezModel(String[] sutunlar) {
