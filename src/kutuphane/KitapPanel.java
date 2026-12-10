@@ -65,21 +65,24 @@ public class KitapPanel extends JPanel {
         kitapFormu.add(btnKitapSil);
 
         JPanel kopyaFormu = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        kopyaFormu.setBorder(BorderFactory.createTitledBorder("Kopya (Kitap No yukarıdaki kutudan alınır)"));
+        kopyaFormu.setBorder(BorderFactory.createTitledBorder(
+                "Kopya — Kitap No yukarıdaki kutudan alınır. Kopya numarası bütün kütüphanede tektir"));
         txtKopyaNo = new JTextField(6);
+        txtKopyaNo.setToolTipText("Boş bırakırsanız sıradaki boş numara otomatik verilir");
         JButton btnKopyaEkle = new JButton("Kopya Ekle");
         JButton btnKopyaSil = new JButton("Kopya Sil");
         kopyaFormu.add(new JLabel("Kopya No:"));
         kopyaFormu.add(txtKopyaNo);
         kopyaFormu.add(btnKopyaEkle);
         kopyaFormu.add(btnKopyaSil);
+        kopyaFormu.add(new JLabel("(Kopya No boş bırakılırsa otomatik verilir)"));
 
         formlar.add(kitapFormu);
         formlar.add(kopyaFormu);
         add(formlar, BorderLayout.NORTH);
 
         // ----- Orta kısım: kitaplar (üst) + seçili kitabın kopyaları (alt) -----
-        kitapModeli = duzenlenemezModel(new String[]{"Kitap No", "Ad", "Yazar", "Yıl", "Kopya Sayısı", "Kopya Numaraları"});
+        kitapModeli = duzenlenemezModel(new String[]{"Kitap No", "Ad", "Yazar", "Yıl", "Toplam Kopya", "Rafta", "Kopya Numaraları"});
         kopyaModeli = duzenlenemezModel(new String[]{"Kopya No", "Kitap No", "Kitap Adı", "Durum", "Ayrılan Üye"});
         kitapTablosu = new JTable(kitapModeli);
         kitapTablosu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -124,11 +127,19 @@ public class KitapPanel extends JPanel {
                 kopyalariGoster();
             }
         });
-        // Kopya seçilince kopya numarası kutuya yazılır
+        // Kopya seçilince kopya numarası VE o kopyanın kitabı kutulara yazılır
+        // (yoksa Kitap No kutusunda eski kitap kalır, "Kopya Ekle" yanlış kitaba ekler)
         kopyaTablosu.getSelectionModel().addListSelectionListener(e -> {
             int satir = kopyaTablosu.getSelectedRow();
             if (!e.getValueIsAdjusting() && satir >= 0) {
                 txtKopyaNo.setText(String.valueOf(kopyaModeli.getValueAt(satir, 0)));
+                Kitap sahibi = kutuphane.getKitaplar().kitapBul((Integer) kopyaModeli.getValueAt(satir, 1));
+                if (sahibi != null) {
+                    txtKitapNo.setText(String.valueOf(sahibi.getKitapNo()));
+                    txtAd.setText(sahibi.getAd());
+                    txtYazar.setText(sahibi.getYazar());
+                    txtYil.setText(String.valueOf(sahibi.getYayinYili()));
+                }
             }
         });
 
@@ -142,10 +153,24 @@ public class KitapPanel extends JPanel {
         Kitap kitap = kutuphane.getKitaplar().getBas();
         while (kitap != null) {
             kitapModeli.addRow(new Object[]{kitap.getKitapNo(), kitap.getAd(), kitap.getYazar(),
-                    kitap.getYayinYili(), kitap.getKopyaSayisi(), kopyaNumaralari(kitap)});
+                    kitap.getYayinYili(), kitap.getKopyaSayisi(), raftakiSayisi(kitap), kopyaNumaralari(kitap)});
             kitap = kitap.sonraki;
         }
         kopyalariGoster();
+    }
+
+    // Kitabin kac kopyasi su an rafta (odunc alinabilir). "Toplam Kopya" odunc verilince azalmaz,
+    // bu sutun azalir; boylece kullanici kac kopyanin bos oldugunu gorur.
+    private int raftakiSayisi(Kitap kitap) {
+        int sayi = 0;
+        KitapKopyasi kopya = kitap.getIlkKopya();
+        while (kopya != null) {
+            if (kopya.raftaMi()) {
+                sayi++;
+            }
+            kopya = kopya.sonraki;
+        }
+        return sayi;
     }
 
     // Kitabin kopya numaralarini "500, 501" gibi tek yaziya cevirir (kitap tablosunda gorunur)
@@ -227,11 +252,19 @@ public class KitapPanel extends JPanel {
     private void kopyaEkle() {
         try {
             int kitapNo = sayiOku(txtKitapNo, "Kitap numarası");
-            int kopyaNo = sayiOku(txtKopyaNo, "Kopya numarası");
+            int kopyaNo;
+            if (txtKopyaNo.getText().trim().isEmpty()) {
+                kopyaNo = kutuphane.getKitaplar().siradakiKopyaNo();   // bos birakildi: otomatik numara
+            } else {
+                kopyaNo = sayiOku(txtKopyaNo, "Kopya numarası");
+            }
             kutuphane.getKitaplar().kopyaEkle(kitapNo, kopyaNo);
+            Kitap kitap = kutuphane.getKitaplar().kitapBul(kitapNo);
             txtKopyaNo.setText("");
+            gosterilenKitapNo = kitapNo;     // alt tabloda bu kitabin kopyalari gorunsun
             yenile();
-            bilgi(kopyaNo + " numaralı kopya eklendi (RAFTA).");
+            bilgi("Kitap " + kitapNo + " (" + kitap.getAd() + ") için " + kopyaNo
+                    + " numaralı kopya eklendi (RAFTA).\nBu kitabın kopya sayısı: " + kitap.getKopyaSayisi());
         } catch (IllegalArgumentException hata) {
             hataGoster(hata.getMessage());
         }
@@ -240,6 +273,16 @@ public class KitapPanel extends JPanel {
     private void kopyaSil() {
         try {
             int kopyaNo = sayiOku(txtKopyaNo, "Kopya numarası");
+            KitapKopyasi kopya = kutuphane.getKitaplar().kopyaBul(kopyaNo);
+            String kitapAdi = "";
+            if (kopya != null) {
+                kitapAdi = " (" + kutuphane.getKitaplar().kitapBul(kopya.getKitapNo()).getAd() + ")";
+            }
+            int cevap = JOptionPane.showConfirmDialog(this,
+                    kopyaNo + " numaralı kopya" + kitapAdi + " silinsin mi?", "Onay", JOptionPane.YES_NO_OPTION);
+            if (cevap != JOptionPane.YES_OPTION) {
+                return;
+            }
             kutuphane.getKitaplar().kopyaSil(kopyaNo);
             txtKopyaNo.setText("");
             yenile();

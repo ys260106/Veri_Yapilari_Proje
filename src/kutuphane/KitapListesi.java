@@ -97,8 +97,12 @@ public Kitap kitapBul(int kitapNo) {
         if (kitap == null) {
             throw new IllegalArgumentException(kitapNo + " numaralı kitap bulunamadı, önce kitabı ekleyin!");
         }
-        if (kopyaBul(kopyaNo) != null) {      // baska kitapta bile olsa ayni numara olamaz
-            throw new IllegalArgumentException(kopyaNo + " numaralı kopya zaten var!");
+        KitapKopyasi mevcut = kopyaBul(kopyaNo);   // baska kitapta bile olsa ayni numara olamaz
+        if (mevcut != null) {
+            Kitap sahibi = kitapBul(mevcut.getKitapNo());
+            throw new IllegalArgumentException(kopyaNo + " numaralı kopya zaten var (Kitap " + sahibi.getKitapNo()
+                    + ": " + sahibi.getAd() + ")!\nKopya numarası bütün kütüphanede tektir, her kitapta 1'den başlamaz."
+                    + "\nKullanılabilecek numara: " + siradakiKopyaNo());
         }
         kitap.kopyaEkle(new KitapKopyasi(kopyaNo, kitapNo));
         return true;
@@ -150,6 +154,24 @@ public Kitap kitapBul(int kitapNo) {
             gecici = gecici.sonraki;
         }
         return dizi;
+    }
+
+    // Kullanilmamis ilk uygun kopya numarasi: sistemdeki en buyuk kopya numarasi + 1 (hic yoksa 1).
+    // Kopya numarasi butun sistemde tek oldugu icin panel bos birakilan kutuya bunu yazar.
+    public int siradakiKopyaNo() {
+        int enBuyuk = 0;
+        Kitap kitap = bas;
+        while (kitap != null) {
+            KitapKopyasi kopya = kitap.getIlkKopya();
+            while (kopya != null) {
+                if (kopya.getKopyaNo() > enBuyuk) {
+                    enBuyuk = kopya.getKopyaNo();
+                }
+                kopya = kopya.sonraki;
+            }
+            kitap = kitap.sonraki;
+        }
+        return enBuyuk + 1;
     }
 
     // Ad/yazar bos olamaz ve ';' iceremez (; dosyada alan ayiricidir)
