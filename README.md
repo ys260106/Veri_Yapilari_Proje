@@ -14,15 +14,20 @@ Bu proje, kitapların, kütüphane üyelerinin ve ödünç işlemlerinin yöneti
 ### 1. Sorgulama Modülü (Arama İşlemleri)
 **Geliştirici:** Yusuf Şahin  
 **Numarası:** 02250201089  
-**Seçilen Veri Yapısı:** Karma Tablosu (HashMap) ve Dinamik Dizi (ArrayList)  
+**Seçilen Veri Yapısı:** Karma Tablosu (kendi yazdığımız `KendiHashMap`, zincirleme yöntemiyle) ve Dinamik Dizi (`DinamikDizi`)  
+**Sınıflar:** `KendiHashMap`, `HashDugumu`, `DinamikDizi`, `SorguSistemi`, `SorguPanel`, `SorguTest`
 
 **1. Temel İşlevler ve Çalışma Mantığı**
-- **Hızlı Sorgulama:** Kitap adı, yazar veya üye numarası girilerek sistemdeki ilgili kayıtların anında ekrana getirilmesi.
-- **Çoklu Sonuç ve Durum Sorgulama:** Yazar aramalarında o yazara ait tüm kitapların, ayrıca ödünç durumu ve iade tarihi geçmiş (geciken) işlemlerin gruplanarak listelenmesi.
+- **Altı Arama Türü:** Kitap adına göre, yazara göre, üye numarasına göre, bir üyenin bütün ödünçleri, ödünç durumuna göre (üyede / iade edilmiş) ve iade tarihi geçmiş (geciken) ödünçler.
+- **İndeksli Arama:** Kitap adı, yazar ve üye numarası için üç hash tablosu (indeks) tutulur. Bir yazarın birden fazla kitabı olabileceği için ad ve yazar tablolarının değeri `DinamikDizi<Kitap>`'tir; üye numarası tek olduğu için üye tablosunun değeri doğrudan `Uye`'dir.
+- **Türkçe Harf Desteği:** Anahtarlar aramadan önce tek biçime getirilir: büyük/küçük harf ve fazla boşluk fark etmez, I/İ/ı/i harfleri aynı sayılır. Dönüşüm harf harf kendimiz yazdığımız `normalle` metoduyla yapılır; `toLowerCase()` bilgisayarın diline göre farklı sonuç verdiği için kullanılmaz. Böylece "ince memed" yazınca "İnce Memed", "SABAHATTIN ALI" yazınca "Sabahattin Ali" bulunur.
+- **Güncel Kalma:** Kitap veya üye eklenip silindiğinde paneller `indeksleriYenile()` metodunu çağırır; tablolar listelerden yeniden kurulur, silinen kayıt aramada çıkmaz. Sorgulama sekmesine geçildiğinde de tablolar yenilenir ve son arama tekrarlanır.
+- **Güvenli Sonuç:** Arama sonucu indeksteki dizinin kendisi değil kopyasıdır; sonucu kullanan kod diziyi değiştirse bile arama tablosu bozulmaz. Sonuç bulunamazsa `null` yerine boş dizi döner.
 
-**2. Neden Karma Tablosu (HashMap) ve ArrayList Tercih Edildi?**
-- **O(1) Arama Performansı:** Kütüphane sisteminde en sık başvurulan işlem aramadır. Binlerce kayıt arasında lineer arama döngüsü kurup O(N) sürede aramak yerine, Anahtar-Değer (Key-Value) yapısıyla çalışan HashMap tercih edilmiştir. Bu sayede arama karmaşıklığı kayıt sayısından bağımsız olarak O(1) (sabit zaman) seviyesine inmiştir. 
-- **Çoklu Sonuç Yönetimi:** Bir yazarın birden fazla kitabı olabileceği için HashMap değerleri `ArrayList` olarak tutulmuş, böylece arama motorunun esnek ve dinamik bir şekilde birden fazla sonuç döndürmesi sağlanmıştır.
+**2. Neden Bu Veri Yapıları Tercih Edildi?**
+- **Karma Tablosu (HashMap) ile O(1) Arama:** Kütüphanede en sık yapılan işlem aramadır. Bütün listeyi baştan sona gezmek (O(n)) yerine anahtarın `hashCode` değerinden kutu numarası hesaplanır ve doğrudan o kutuya gidilir. Aynı kutuya düşen anahtarlar `HashDugumu` düğümleriyle zincir (bağlı liste) halinde tutulur. Kayıt sayısı kutu sayısının %75'ini geçince kutu sayısı ikiye katlanır ve düğümler yeniden dağıtılır (rehash); böylece zincirler kısa kalır ve arama ortalama O(1) olur. Aynı tablo, Faruk'un modülünde her kopyanın bekleme kuyruğunu kopya numarasıyla bulmak için de kullanılır (`KendiHashMap<Integer, Kuyruk>`).
+- **Dinamik Dizi ile Çoklu Sonuç:** Arama sonuçlarının sayısı önceden bilinmez. `DinamikDizi` 8 kapasiteyle başlar, dolunca kapasitesini ikiye katlar; ekleme ortalama O(1), indeksle erişim O(1)'dir. Hazır `ArrayList` kullanılmamıştır.
+- **Ödünç Aramalarında Liste Taraması:** Ödünç durumu ve gecikme her gün değiştiği için bunlar için indeks tutulmaz; ödünç listesi gezilerek her seferinde en güncel sonuç verilir (O(n)).
 
 ---
 

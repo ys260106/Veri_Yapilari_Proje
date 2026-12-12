@@ -23,8 +23,7 @@ public class AnaPencere extends JFrame {
         sekmeler.addTab("Üyeler", new UyePanel(k));
         sekmeler.addTab("Kitaplar", new KitapPanel(k));
         sekmeler.addTab("Ödünç / İade", new OduncPanel(k));
-        // Yusuf Şahin'in paneli main'e gelince bu satır açılacak:
-        // sekmeler.addTab("Sorgulama", new SorguPanel(k));
+        sekmeler.addTab("Sorgulama", new SorguPanel(k));
 
         // Benim modülüm: "Sıralama" sekmesi, aynı Kutuphane nesnesini panele verir
         sekmeler.addTab("Sıralama", new SiralamaPanel(k));
@@ -46,6 +45,8 @@ public class AnaPencere extends JFrame {
             ((KitapPanel) secili).yenile();
         } else if (secili instanceof OduncPanel) {
             ((OduncPanel) secili).yenile();
+        } else if (secili instanceof SorguPanel) {
+            ((SorguPanel) secili).yenile();
         }
     }
 }

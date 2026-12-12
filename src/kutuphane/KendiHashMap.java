@@ -4,6 +4,9 @@ public class KendiHashMap<K, V>  {
     // <K, V > yapısına gectım cunku bu sayede tek bır deger uzerınden 
     //degılde 3 farklı deger uzerıdne arama yapabılıcem artık
     private static final int VARSAYILAN_KAPASITE = 16;
+    // Doluluk oranı: kayıt sayısı kutu sayısının %75'ini geçince kutu sayısı ikiye katlanır.
+    // Böylece kutu başına ortalama 1 civarında düğüm kalır ve arama gerçekten O(1) olur.
+    private static final double DOLULUK_ORANI = 0.75;
 
     private HashDugumu<K, V>[] kutular;
     private int boyut;
@@ -36,11 +39,33 @@ public void put(K anahtar, V deger) {
         yeni.sonraki = kutular[index];
         kutular[index] = yeni;
         boyut++;
+
+        if (boyut > kutular.length * DOLULUK_ORANI) {
+            buyut();
+        }
     }
 
-    //burda ise arama yapıyrouz index numarasına gore sıralama syesınde
-    //dırek ılgıleı olan 16 kutudan bırsıne atlarız 
-    //bu sayede en kötü durumda 1o bin değil 625 bağlı liste aramsı yaparız
+    // Kutu sayısını ikiye katlar ve bütün düğümleri yeni kutularına yeniden dağıtır (rehash).
+    // Kutu sayısı değişince indexBul'un sonucu da değiştiği için düğümler eski yerinde kalamaz.
+    @SuppressWarnings("unchecked")
+    private void buyut() {
+        HashDugumu<K, V>[] eskiKutular = kutular;
+        kutular = (HashDugumu<K, V>[]) new HashDugumu[eskiKutular.length * 2];
+        for (int i = 0; i < eskiKutular.length; i++) {
+            HashDugumu<K, V> mevcut = eskiKutular[i];
+            while (mevcut != null) {
+                HashDugumu<K, V> sonraki = mevcut.sonraki;   // zinciri kaybetmemek için önce sakla
+                int yeniIndex = indexBul(mevcut.anahtar);
+                mevcut.sonraki = kutular[yeniIndex];         // yeni kutunun başına tak
+                kutular[yeniIndex] = mevcut;
+                mevcut = sonraki;
+            }
+        }
+    }
+
+    //burda ise arama yapıyrouz index numarasına gore
+    //dırek ılgılı kutuya atlarız, sadece o kutunun zincirini geziriz.
+    //Tablo dolunca buyut() kutu sayısını ikiye katladığı için zincirler hep kısa kalır (ortalama O(1))
 
     public V get(K anahtar) {
         if (anahtar == null) {
