@@ -26,10 +26,48 @@ public class SorguSistemi {
         indeksleriYenile();
     }
 
-    // "Orhan Pamuk" ile " orhan pamuk " aynı hash kutusuna düşsün diye
-    // baştaki/sondaki boşlukları silip tüm harfleri küçültüyoruz.
+    // "Orhan Pamuk", " orhan pamuk ", "ORHAN  PAMUK" aynı hash kutusuna düşsün diye anahtarı tek biçime getiriyoruz.
+    // toLowerCase() KULLANMIYORUZ: sonucu bilgisayarın diline göre değişiyor. İngilizce Windows'ta "İ" harfi
+    // "i̇" (i + nokta işareti) olur, "ince memed" yazan "İnce Memed"i bulamaz; Türkçe Windows'ta da
+    // "HAMDI" yazınca "hamdı" olur, "Hamdi" ile eşleşmez. Bu yüzden harf harf kendimiz çeviriyoruz:
+    //  - I, İ, ı, i dördü de 'i' olur (kullanıcı Türkçe klavye kullanmasa da bulsun)
+    //  - diğer harfler küçülür (Ç→ç, Ş→ş, Ğ→ğ, Ü→ü, Ö→ö dahil)
+    //  - baştaki/sondaki boşluklar atılır, aradaki birden fazla boşluk teke iner
     private String normalle(String metin) {
-        return metin.trim().toLowerCase();
+        StringBuilder sonuc = new StringBuilder();
+        boolean oncekiBosluk = false;
+        String temiz = metin.trim();
+        for (int i = 0; i < temiz.length(); i++) {
+            char c = temiz.charAt(i);
+            if (c == ' ' || c == '\t') {
+                if (!oncekiBosluk) {
+                    sonuc.append(' ');
+                }
+                oncekiBosluk = true;
+                continue;
+            }
+            oncekiBosluk = false;
+            if (c == 'I' || c == 'İ' || c == 'ı') {
+                sonuc.append('i');
+            } else if (c == '\u0307') {
+                // "i̇" içindeki nokta işareti: atlanır
+            } else {
+                sonuc.append(Character.toLowerCase(c));
+            }
+        }
+        return sonuc.toString();
+    }
+
+    // İndeksteki diziyi dışarıya DOĞRUDAN vermiyoruz, kopyasını veriyoruz.
+    // Yoksa sonucu alan kod diziye eleman eklediğinde arama tablosunun kendisi bozulur.
+    private DinamikDizi<Kitap> kopyala(DinamikDizi<Kitap> kaynak) {
+        DinamikDizi<Kitap> kopya = new DinamikDizi<>();
+        if (kaynak != null) {
+            for (int i = 0; i < kaynak.getBoyut(); i++) {
+                kopya.ekle(kaynak.get(i));
+            }
+        }
+        return kopya;
     }
 
     // Yeni kitap/üye eklendiğinde veya silindiğinde arama tablolarını güncel listelerle baştan kurar.
@@ -85,9 +123,8 @@ public class SorguSistemi {
         if (ad == null || ad.trim().isEmpty()) {
             throw new IllegalArgumentException("Aranacak kitap adı boş olamaz.");
         }
-        DinamikDizi<Kitap> sonuc = adaGore.get(normalle(ad));
-        // Sonuç bulunamazsa null yerine içi boş DinamikDizi döndürürüz (arayüzde NullPointerException olmasın diye)
-        return (sonuc != null) ? sonuc : new DinamikDizi<>();
+        // Sonuç bulunamazsa null yerine içi boş DinamikDizi döner (arayüzde NullPointerException olmasın diye)
+        return kopyala(adaGore.get(normalle(ad)));
     }
 
     // 2. Sorgu: Yazara göre O(1) HashMap indeks araması
@@ -95,8 +132,7 @@ public class SorguSistemi {
         if (yazar == null || yazar.trim().isEmpty()) {
             throw new IllegalArgumentException("Aranacak yazar adı boş olamaz.");
         }
-        DinamikDizi<Kitap> sonuc = yazaraGore.get(normalle(yazar));
-        return (sonuc != null) ? sonuc : new DinamikDizi<>();
+        return kopyala(yazaraGore.get(normalle(yazar)));
     }
 
     // 3. Sorgu: Üye numarasına göre O(1) HashMap indeks araması
