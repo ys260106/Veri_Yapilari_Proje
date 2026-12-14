@@ -36,6 +36,19 @@ public class OduncServisi {
           throw new IllegalArgumentException("Kopya " + kopya.getAyrilanUyeNo() + " numaralı üyeye ayrıldı!");
       }
       int kitapNo = kopya.getKitapNo();
+            // aynı kitabın başka kopyası üyedeyse, ona ayrıldıysa veya onun için sıradaysa verilmez
+      KitapKopyasi diger = kitaplar.kitapBul(kitapNo).getIlkKopya();
+      while (diger != null) {
+          if (diger.getKopyaNo() != kopyaNo) {
+              Odunc aktif = oduncler.aktifOduncBul(diger.getKopyaNo());
+              Kuyruk kuyruk = kuyruklar.get(diger.getKopyaNo());
+              if ((aktif != null && aktif.getUyeNo() == uyeNo) || diger.getAyrilanUyeNo() == uyeNo
+                      || (kuyruk != null && kuyruk.kuyruktaUyeVarMi(uyeNo))) {
+                  throw new IllegalArgumentException("Bu kitabın başka bir kopyası sizde, size ayrıldı veya onun için sıradasınız!");
+              }
+          }
+          diger = diger.sonraki;
+      }
       sonOduncId++;
       Odunc yeni = new Odunc(sonOduncId, kopyaNo, uyeNo, kitapNo, beklenenIadeTarihi);
       oduncler.ekle(yeni);
@@ -83,6 +96,19 @@ public class OduncServisi {
          throw new IllegalArgumentException("Bu kopya için zaten sıradasınız!");
      }
      int kitapNo = kopya.getKitapNo();
+          // aynı kitabın başka kopyası üyedeyse, ona ayrıldıysa veya onun için sıradaysa sıraya giremez
+     KitapKopyasi diger = kitaplar.kitapBul(kitapNo).getIlkKopya();
+     while (diger != null) {
+         if (diger.getKopyaNo() != kopyaNo) {
+             Odunc digerOdunc = oduncler.aktifOduncBul(diger.getKopyaNo());
+             Kuyruk digerKuyruk = kuyruklar.get(diger.getKopyaNo());
+             if ((digerOdunc != null && digerOdunc.getUyeNo() == uyeNo) || diger.getAyrilanUyeNo() == uyeNo
+                     || (digerKuyruk != null && digerKuyruk.kuyruktaUyeVarMi(uyeNo))) {
+                 throw new IllegalArgumentException("Bu kitabın başka bir kopyası sizde, size ayrıldı veya onun için sıradasınız!");
+             }
+         }
+         diger = diger.sonraki;
+     }
      BeklemeTalebi talep = new BeklemeTalebi(uyeNo, kitapNo, kopyaNo);
      kuyruk.kuyrugaEkle(talep);
      System.out.println(uyeNo+" numaralı kişi "+kitapNo+" numaralı kitabın "+kopyaNo+" kopyasını almak için bekleme talebi oluşturmuştur");

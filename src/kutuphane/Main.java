@@ -11,6 +11,9 @@ public class Main {
     public static void main(String[] args) {
         // Arayüzü Swing'in kendi iş parçacığında (Event Dispatch Thread) başlatır
         SwingUtilities.invokeLater(() -> {
+            // 0) Programın görünümü ayarlanır (renkler, yazı tipi, butonlar), paneller değişmez
+            Gorunum.uygula();
+
             // 1) Sistemin merkezi oluşturulur (listeler, servisler, sıralama içinde)
             Kutuphane kutuphane = new Kutuphane();
 
